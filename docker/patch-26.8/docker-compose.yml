@@ -1,0 +1,18 @@
+services:
+  keycloak:
+    build: .
+    image: keycloak-26.8.2-multiselect-patch:local
+    container_name: keycloak-26-8-multiselect-patch
+    ports:
+      - "8080:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+    volumes:
+      - ./import:/opt/keycloak/data/import:ro
+    command:
+      - start-dev
+      - --import-realm
+      - --http-port=8080

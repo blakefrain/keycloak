@@ -15,7 +15,11 @@ Original fix on main: https://github.com/keycloak/keycloak/pull/55021
 | `Dockerfile` | `FROM quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}` + JAR swap |
 | `patches/multiselect-chip-clear.patch` | Chip clear + empty-attr seed + shared `isRootAttribute` |
 | `scripts/apply-multiselect-patch.sh` | Apply patch; clear failure message if drift |
+| `scripts/run-unit-tests.sh` | Vitest: SelectComponent + form-state (fails build) |
 | `scripts/build-admin-ui-jar.sh` | pnpm admin-ui build → versioned theme JAR |
+| `scripts/extract-official-admin-ui-jar.sh` | Pull stock admin-ui JAR from quay (crane/docker) |
+| `scripts/verify-patched-jar.sh` | Fix markers + META-INF parity vs official JAR |
+| `scripts/verify-image-smoke.sh` | Confirm JAR path in image.tar; optional live start |
 | `import/multiselect-demo-realm.json` | Optional local smoke-test realm |
 
 ## Jenkins

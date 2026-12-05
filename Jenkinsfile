@@ -206,6 +206,21 @@ BEF_LAB_CA_PEM
       }
     }
 
+    stage('Unit tests') {
+      steps {
+        container('node') {
+          sh '''
+            set -eux
+            apt-get update -qq && apt-get install -y -qq ca-certificates python3 >/dev/null
+            corepack enable
+            chmod +x "$WORKSPACE/scripts/"*.sh
+            export KEYCLOAK_SRC="$WORKSPACE/keycloak-src"
+            bash "$WORKSPACE/scripts/run-unit-tests.sh"
+          '''
+        }
+      }
+    }
+
     stage('Build admin-ui JAR') {
       steps {
         container('node') {
@@ -216,8 +231,34 @@ BEF_LAB_CA_PEM
             export KEYCLOAK_SRC="$WORKSPACE/keycloak-src"
             export KEYCLOAK_VERSION="${KEYCLOAK_VERSION}"
             export OUT_DIR="$WORKSPACE"
+            # pnpm store already warm from Unit tests
+            export SKIP_PNPM_INSTALL=1
             bash "$WORKSPACE/scripts/build-admin-ui-jar.sh"
             ls -la "$WORKSPACE"/org.keycloak.keycloak-admin-ui-${KEYCLOAK_VERSION}.jar
+          '''
+        }
+      }
+    }
+
+    stage('Verify patched JAR') {
+      steps {
+        container('crane') {
+          sh(shell: '/busybox/sh', script: '''
+            set -eux
+            export KEYCLOAK_VERSION="${KEYCLOAK_VERSION}"
+            export OUT_JAR="$WORKSPACE/official-org.keycloak.keycloak-admin-ui-${KEYCLOAK_VERSION}.jar"
+            # crane:debug is busybox-only; script is POSIX sh
+            export PATH="/busybox:/ko-app:${PATH:-}"
+            /busybox/sh "$WORKSPACE/scripts/extract-official-admin-ui-jar.sh"
+          ''')
+        }
+        container('node') {
+          sh '''
+            set -eux
+            export KEYCLOAK_VERSION="${KEYCLOAK_VERSION}"
+            export PATCHED_JAR="$WORKSPACE/org.keycloak.keycloak-admin-ui-${KEYCLOAK_VERSION}.jar"
+            export OFFICIAL_JAR="$WORKSPACE/official-org.keycloak.keycloak-admin-ui-${KEYCLOAK_VERSION}.jar"
+            bash "$WORKSPACE/scripts/verify-patched-jar.sh"
           '''
         }
       }
@@ -251,6 +292,20 @@ BEF_LAB_CA_PEM
               --no-push \
               --tar-path "$WORKSPACE/image.tar" \
               --destination "${REGISTRY}/${IMAGE_REPO}:${KEYCLOAK_VERSION}-multiselect-patch"
+          '''
+        }
+      }
+    }
+
+    stage('Image smoke') {
+      steps {
+        container('node') {
+          sh '''
+            set -eux
+            export KEYCLOAK_VERSION="${KEYCLOAK_VERSION}"
+            export IMAGE_TAR="$WORKSPACE/image.tar"
+            export SKIP_LIVE_START=1
+            bash "$WORKSPACE/scripts/verify-image-smoke.sh"
           '''
         }
       }

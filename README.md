@@ -51,6 +51,13 @@ docker build --build-arg KEYCLOAK_VERSION=$KEYCLOAK_VERSION \
   -t keycloak-multiselect-patch:$KEYCLOAK_VERSION .
 ```
 
+## Notes
+
+- Vite “chunks larger than 500 kB” during `pnpm build` is a warning only; ignore it.
+- Grype/crane images are busybox-based (no `/bin/sh`). The Jenkinsfile uses
+  `sh(shell: '/busybox/sh', …)` so durable-task can start; without that you get
+  `process apparently never started` / exit code `-2` on Scan or Push.
+
 ## When to stop using this
 
 Once [#55140](https://github.com/keycloak/keycloak/pull/55140) merges (or a 26.8.x

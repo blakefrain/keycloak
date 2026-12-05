@@ -258,11 +258,13 @@ BEF_LAB_CA_PEM
 
     stage('Scan') {
       steps {
+        // anchore/grype:*-debug is busybox-based: no /bin/sh (only /busybox/sh).
+        // Jenkins durable-task defaults to /bin/sh → "process apparently never started".
         container('grype') {
-          sh '''
+          sh(shell: '/busybox/sh', script: '''
             set -eux
-            grype "$WORKSPACE/image.tar" --scope squashed --fail-on critical
-          '''
+            /grype "$WORKSPACE/image.tar" --scope squashed --fail-on critical
+          ''')
         }
         container('dockle') {
           sh '''
@@ -275,9 +277,10 @@ BEF_LAB_CA_PEM
 
     stage('Push') {
       steps {
+        // crane:debug is also busybox-only (/busybox/sh, binary at /ko-app/crane).
         container('crane') {
           withCredentials([usernamePassword(credentialsId: env.GIT_CREDENTIALS_ID, usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-            sh '''
+            sh(shell: '/busybox/sh', script: '''
               set -eux
               SHORT_SHA="$(cd "$WORKSPACE/keycloak-src" && git rev-parse --short HEAD)"
               PRIMARY="${KEYCLOAK_VERSION}-multiselect-patch"
@@ -291,7 +294,7 @@ BEF_LAB_CA_PEM
               # Do NOT move floating "latest" — versioned tags only (multiple KC versions).
               echo "Pushed ${REGISTRY}/${IMAGE_REPO}:${PRIMARY}"
               echo "Pushed ${REGISTRY}/${IMAGE_REPO}:${SHA_TAG}"
-            '''
+            ''')
           }
         }
       }
